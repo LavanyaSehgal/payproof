@@ -162,7 +162,7 @@ export default function Personnel() {
                 <TableHead>Communication</TableHead>
                 <TableHead>Deployed</TableHead>
                 <TableHead>Last check-in</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead>Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -178,7 +178,7 @@ export default function Personnel() {
                   <TableCell className="text-sm text-muted-foreground">{p.communicationStatus ?? "Online"}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{p.deploymentDate ?? "-"}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{new Date(p.lastCheckIn).toLocaleString()}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell>
                     <Button size="sm" variant="outline" onClick={() => handleCheckIn(p.id)}>Check in</Button>
                   </TableCell>
                 </TableRow>

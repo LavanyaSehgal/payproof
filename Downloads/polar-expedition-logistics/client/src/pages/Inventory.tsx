@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { Fuel, Minus, Plus } from "lucide-react";
+import { Edit2, Fuel, Minus, Plus, Trash2 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { adjustInventory, createInventory, getOverviewData } from "@/lib/supabaseData";
+import { toast } from "sonner";
+import { adjustInventory, createInventory, deleteInventory, getOverviewData } from "@/lib/supabaseData";
 
 interface InventoryItem {
   id: string;
@@ -30,6 +32,8 @@ export default function Inventory() {
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteItem, setDeleteItem] = useState<InventoryItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", quantity: "", unit: "", reorderThreshold: "", location: "" });
 
   const load = async () => {
@@ -71,6 +75,21 @@ export default function Inventory() {
     } catch {
       setError("Could not adjust quantity.");
       load();
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteItem) return;
+    setDeleting(true);
+    try {
+      await deleteInventory(deleteItem.id);
+      setItems((prev) => prev.filter((item) => item.id !== deleteItem.id));
+      setDeleteItem(null);
+      toast.success("Inventory item deleted successfully.");
+    } catch {
+      setError("Could not delete inventory item.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -157,14 +176,14 @@ export default function Inventory() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Available / assigned</TableHead>
-                <TableHead>Condition</TableHead>
-                <TableHead>Expedition</TableHead>
-                <TableHead className="text-right">Adjust</TableHead>
+                <TableHead className="text-center">Name</TableHead>
+                <TableHead className="text-center">Category</TableHead>
+                <TableHead className="text-center">Location</TableHead>
+                <TableHead className="text-center">Quantity</TableHead>
+                <TableHead className="text-center">Available / assigned</TableHead>
+                <TableHead className="text-center">Condition</TableHead>
+                <TableHead className="text-center">Expedition</TableHead>
+                <TableHead className="text-center">Adjust</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -172,23 +191,29 @@ export default function Inventory() {
                 const low = item.quantity <= item.reorderThreshold;
                 return (
                   <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{item.category}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{item.location}</TableCell>
-                    <TableCell>
+                    <TableCell className="text-center font-medium">{item.name}</TableCell>
+                    <TableCell className="text-center text-sm text-muted-foreground">{item.category}</TableCell>
+                    <TableCell className="text-center text-sm text-muted-foreground">{item.location}</TableCell>
+                    <TableCell className="text-center">
                       <span className={low ? "text-destructive font-medium" : ""}>{item.quantity} {item.unit}</span>
                       <Badge className={`ml-2 ${item.quantity === 0 ? "border-destructive/30 text-destructive bg-destructive/5" : low ? "border-amber-300 text-amber-700 bg-amber-50" : "border-emerald-200 text-emerald-700 bg-emerald-50"}`}>{item.quantity === 0 ? "Critical" : low ? "Low stock" : "Available"}</Badge>
                     </TableCell>
-                    <TableCell>{item.availableQuantity ?? item.quantity} / {item.assignedQuantity ?? 0}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{item.condition ?? "Serviceable"}</TableCell>
-                    <TableCell className="font-mono text-xs">{item.expeditionId ?? "Unassigned"}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-1">
+                    <TableCell className="text-center">{item.availableQuantity ?? item.quantity} / {item.assignedQuantity ?? 0}</TableCell>
+                    <TableCell className="text-center text-sm text-muted-foreground">{item.condition ?? "Serviceable"}</TableCell>
+                    <TableCell className="text-center font-mono text-xs">{item.expeditionId ?? "Unassigned"}</TableCell>
+                    <TableCell className="text-center">
+                      <div className="inline-flex items-center justify-center gap-1">
+                        <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`}>
+                          <Edit2 size={13} />
+                        </Button>
                         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleAdjust(item.id, -1)}>
                           <Minus size={13} />
                         </Button>
                         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleAdjust(item.id, 1)}>
                           <Plus size={13} />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={() => setDeleteItem(item)}>
+                          <Trash2 size={13} />
                         </Button>
                       </div>
                     </TableCell>
@@ -199,6 +224,23 @@ export default function Inventory() {
           </Table>
         )}
       </Card>
+
+      <AlertDialog open={deleteItem !== null} onOpenChange={(open) => !open && !deleting && setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Inventory Item?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {deleteItem?.name}? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={(event) => { event.preventDefault(); void handleDelete(); }} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {deleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 }
