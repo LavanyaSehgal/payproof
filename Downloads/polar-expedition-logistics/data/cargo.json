@@ -1,0 +1,86 @@
+{
+  "items": [
+    {
+      "id": "CG-2041",
+      "manifestId": "M-2041",
+      "description": "Ice core drilling kit",
+      "status": "in_transit",
+      "origin": "Kangerlussuaq Camp",
+      "destination": "Transect 4",
+      "currentLocation": "Kangerlussuaq Camp",
+      "eta": "25 Aug 2026",
+      "priority": "High",
+      "expeditionId": "EXP-001",
+      "weightKg": 186,
+      "createdAt": "2026-08-23T04:00:00Z",
+      "updatedAt": "2026-08-23T08:00:00Z"
+    },
+    {
+      "id": "CG-2042",
+      "manifestId": "M-2042",
+      "description": "Emergency fuel cache",
+      "status": "staged",
+      "origin": "Depot North",
+      "destination": "Kangerlussuaq Camp",
+      "currentLocation": "Depot North",
+      "eta": "24 Aug 2026",
+      "priority": "Critical",
+      "expeditionId": "EXP-001",
+      "weightKg": 420,
+      "createdAt": "2026-08-23T04:00:00Z",
+      "updatedAt": "2026-08-23T07:00:00Z"
+    },
+    {
+      "id": "CG-3188",
+      "manifestId": "M-3188",
+      "description": "Satellite sensor array",
+      "status": "delivered",
+      "origin": "McMurdo Station",
+      "destination": "Grid Echo",
+      "currentLocation": "Grid Echo",
+      "eta": "Delivered",
+      "priority": "Medium",
+      "expeditionId": "EXP-003",
+      "weightKg": 92,
+      "createdAt": "2026-08-22T04:00:00Z",
+      "updatedAt": "2026-08-23T06:00:00Z"
+    },
+    {
+      "id": "CG-4012",
+      "manifestId": "M-4012",
+      "description": "Thermal shelter modules",
+      "status": "discrepancy",
+      "origin": "Tuktoyaktuk",
+      "destination": "Station B-12",
+      "currentLocation": "Station B-07",
+      "eta": "Delayed",
+      "priority": "High",
+      "expeditionId": "EXP-004",
+      "weightKg": 310,
+      "createdAt": "2026-08-21T04:00:00Z",
+      "updatedAt": "2026-08-23T05:00:00Z"
+    },
+    {
+      "id": "452fb71e-f1ac-405a-9939-9c0bfd7d6a1f",
+      "manifestId": "API-1787468135161",
+      "description": "API test cargo",
+      "status": "staged",
+      "origin": "Base Alpha",
+      "destination": "South Camp",
+      "weightKg": 12,
+      "createdAt": "2026-08-23T06:55:35.383Z",
+      "updatedAt": "2026-08-23T06:55:35.383Z"
+    },
+    {
+      "id": "0c4037d7-5de3-43cb-bc0c-57cdf1f14362",
+      "manifestId": "API-1787468158944",
+      "description": "API test cargo",
+      "status": "staged",
+      "origin": "Base Alpha",
+      "destination": "South Camp",
+      "weightKg": 12,
+      "createdAt": "2026-08-23T06:55:59.066Z",
+      "updatedAt": "2026-08-23T06:55:59.066Z"
+    }
+  ]
+}

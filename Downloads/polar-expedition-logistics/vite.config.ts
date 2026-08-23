@@ -5,6 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
+import express from "express";
+import { apiRouter } from "./server/routes";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -203,7 +205,32 @@ function vitePluginStorageProxy(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), vitePluginStorageProxy()];
+function vitePluginApi(): Plugin {
+  const apiApp = express();
+  apiApp.use(express.json());
+  apiApp.use(apiRouter);
+
+  return {
+    name: "polar-ops-api",
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use((req, res, next) => {
+        if (!req.url?.startsWith("/api")) {
+          next();
+          return;
+        }
+
+        const originalUrl = req.url;
+        req.url = req.url.slice("/api".length) || "/";
+        apiApp(req, res, (error) => {
+            req.url = originalUrl;
+            next(error);
+          });
+      });
+    },
+  };
+}
+
+const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), vitePluginStorageProxy(), vitePluginApi()];
 
 export default defineConfig({
   plugins,

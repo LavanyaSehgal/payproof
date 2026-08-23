@@ -1,10 +1,11 @@
 /** Field Cartography style: polar field-guide hierarchy, route-led composition, and restrained rescue-orange signals. */
 import { useState } from "react";
+import { Link } from "wouter";
 import { ArrowDownRight, ArrowRight, Box, ChevronLeft, ChevronRight, Compass, Crosshair, Fuel, Menu, Radio, ShieldAlert, Snowflake, Users, X } from "lucide-react";
 
 const heroImage = "/images/image 1.webp";
 const cargoImage = "/images/image 2.jpg";
-const traverseImage = "/images/image7.jpg";
+const traverseImage = "/images/image7.png";
 const logoImage = "/images/image7.png";
 
 type Scenario = "base" | "transit" | "response";
@@ -48,7 +49,7 @@ export default function Home() {
     <div className="route-spine" aria-hidden="true"><i /><b /><i /><b /><i /></div>
     <header className="masthead">
       <button className="brand-lockup" onClick={() => go("top")} aria-label="Go to start"><img src={logoImage} alt="" /><span><strong>POLAR</strong><small>EXPEDITION LOGISTICS</small></span></button>
-      <nav className="desktop-nav"><button onClick={() => go("command")}>Command view</button><button onClick={() => go("modules")}>Modules</button><button onClick={() => go("roadmap")}>Roadmap</button></nav>
+      <nav className="desktop-nav"><button onClick={() => go("command")}>Command view</button><button onClick={() => go("modules")}>Modules</button><button onClick={() => go("roadmap")}>Roadmap</button><Link href="/dashboard">Live dashboard</Link></nav>
       <button className="header-cta" onClick={() => { setScenario("response"); go("command"); }}>Explore response view <ArrowDownRight size={16} /></button>
       <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
       {menuOpen && <div className="mobile-nav"><button onClick={() => nav("command")}>Command view</button><button onClick={() => nav("modules")}>Modules</button><button onClick={() => nav("roadmap")}>Roadmap</button></div>}
