@@ -9,9 +9,9 @@
       "expeditionId": "EXP-001",
       "communicationStatus": "Online",
       "deploymentDate": "2026-08-12",
-      "lastCheckIn": "2026-08-23T08:42:00Z",
+      "lastCheckIn": "2026-08-23T07:30:02.106Z",
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T08:42:00Z"
+      "updatedAt": "2026-08-23T07:30:02.106Z"
     },
     {
       "id": "PER-027",
@@ -35,9 +35,9 @@
       "expeditionId": "EXP-001",
       "communicationStatus": "Online",
       "deploymentDate": "2026-08-12",
-      "lastCheckIn": "2026-08-23T08:40:00Z",
+      "lastCheckIn": "2026-08-23T11:38:38.744Z",
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T08:40:00Z"
+      "updatedAt": "2026-08-23T11:38:38.744Z"
     },
     {
       "id": "PER-044",

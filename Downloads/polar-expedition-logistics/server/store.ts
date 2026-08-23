@@ -13,8 +13,15 @@ import type {
   ExpeditionRoute,
   CargoStatus,
   PersonnelStatus,
+  Incident,
+  IncidentType,
+  IncidentSeverity,
+  IncidentStatus,
+  IncidentTimelineEntry,
+  NearestAsset,
 } from "../shared/expedition.js";
-export type { ExpeditionStatus, CargoStatus, PersonnelStatus } from "../shared/expedition.js";
+export type { ExpeditionStatus, CargoStatus, PersonnelStatus, IncidentType, IncidentSeverity, IncidentStatus } from "../shared/expedition.js";
+import { lookupLocation, distanceKm } from "../shared/locations.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -278,6 +285,7 @@ export interface CreateCargoInput {
   origin: string;
   destination: string;
   weightKg: number;
+  expeditionId?: string;
 }
 
 export function createCargo(input: CreateCargoInput): CargoItem {
@@ -290,7 +298,9 @@ export function createCargo(input: CreateCargoInput): CargoItem {
     status: input.status ?? "staged",
     origin: input.origin,
     destination: input.destination,
+    currentLocation: input.origin,
     weightKg: input.weightKg,
+    expeditionId: input.expeditionId,
     createdAt: now,
     updatedAt: now,
   };
@@ -347,6 +357,7 @@ export interface CreateInventoryInput {
   unit: string;
   reorderThreshold?: number;
   location: string;
+  expeditionId?: string;
 }
 
 export function createInventoryItem(input: CreateInventoryInput): InventoryItem {
@@ -360,6 +371,7 @@ export function createInventoryItem(input: CreateInventoryInput): InventoryItem 
     unit: input.unit,
     reorderThreshold: input.reorderThreshold ?? 0,
     location: input.location,
+    expeditionId: input.expeditionId,
     createdAt: now,
     updatedAt: now,
   };
@@ -367,7 +379,6 @@ export function createInventoryItem(input: CreateInventoryInput): InventoryItem 
   writeCollection("inventory", items);
   return item;
 }
-
 export function adjustInventoryQuantity(id: string, delta: number): InventoryItem | undefined {
   const items = readCollection<InventoryItem>("inventory");
   const index = items.findIndex((i) => i.id === id);
@@ -416,6 +427,7 @@ export interface CreatePersonnelInput {
   role: string;
   status?: PersonnelStatus;
   currentLocation: string;
+  expeditionId?: string;
 }
 
 export function createPersonnel(input: CreatePersonnelInput): PersonnelMember {
@@ -427,6 +439,7 @@ export function createPersonnel(input: CreatePersonnelInput): PersonnelMember {
     role: input.role,
     status: input.status ?? "at_base",
     currentLocation: input.currentLocation,
+    expeditionId: input.expeditionId,
     lastCheckIn: now,
     createdAt: now,
     updatedAt: now,
@@ -458,4 +471,141 @@ export function deletePersonnel(id: string): boolean {
   const removed = next.length !== items.length;
   if (removed) writeCollection("personnel", next);
   return removed;
+}
+// ---------------------------------------------------------------------------
+// Emergency response
+// ---------------------------------------------------------------------------
+
+export function listIncidents(): Incident[] {
+  return readCollection<Incident>("incidents").sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+
+export function getIncident(id: string): Incident | undefined {
+  return readCollection<Incident>("incidents").find((i) => i.id === id);
+}
+
+export interface CreateIncidentInput {
+  expeditionId?: string;
+  type: IncidentType;
+  severity: IncidentSeverity;
+  title: string;
+  location: string;
+  declaredBy: string;
+  affectedPersonnelIds?: string[];
+  notes?: string;
+}
+
+export function createIncident(input: CreateIncidentInput): Incident {
+  const items = readCollection<Incident>("incidents");
+  const now = new Date().toISOString();
+  const incident: Incident = {
+    id: randomUUID(),
+    expeditionId: input.expeditionId,
+    type: input.type,
+    severity: input.severity,
+    status: "declared",
+    title: input.title,
+    location: input.location,
+    declaredBy: input.declaredBy,
+    affectedPersonnelIds: input.affectedPersonnelIds ?? [],
+    notes: input.notes,
+    timeline: [
+      { id: randomUUID(), timestamp: now, label: `Incident declared by ${input.declaredBy}`, actor: input.declaredBy },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  };
+  items.push(incident);
+  writeCollection("incidents", items);
+  return incident;
+}
+
+export interface UpdateIncidentInput {
+  status?: IncidentStatus;
+  severity?: IncidentSeverity;
+  notes?: string;
+}
+
+export function updateIncident(id: string, input: UpdateIncidentInput, actor?: string): Incident | undefined {
+  const items = readCollection<Incident>("incidents");
+  const index = items.findIndex((i) => i.id === id);
+  if (index === -1) return undefined;
+  const now = new Date().toISOString();
+  const current = items[index];
+  const timelineAdditions: IncidentTimelineEntry[] = [];
+  if (input.status && input.status !== current.status) {
+    timelineAdditions.push({ id: randomUUID(), timestamp: now, label: `Status changed to "${input.status}"`, actor });
+  }
+  if (input.severity && input.severity !== current.severity) {
+    timelineAdditions.push({ id: randomUUID(), timestamp: now, label: `Severity changed to "${input.severity}"`, actor });
+  }
+  items[index] = {
+    ...current,
+    status: input.status ?? current.status,
+    severity: input.severity ?? current.severity,
+    notes: input.notes ?? current.notes,
+    timeline: [...current.timeline, ...timelineAdditions],
+    updatedAt: now,
+    resolvedAt: input.status === "resolved" ? now : current.resolvedAt,
+  };
+  writeCollection("incidents", items);
+  return items[index];
+}
+
+export function addIncidentTimelineEntry(id: string, label: string, actor?: string): Incident | undefined {
+  const items = readCollection<Incident>("incidents");
+  const index = items.findIndex((i) => i.id === id);
+  if (index === -1) return undefined;
+  const now = new Date().toISOString();
+  items[index] = {
+    ...items[index],
+    timeline: [...items[index].timeline, { id: randomUUID(), timestamp: now, label, actor }],
+    updatedAt: now,
+  };
+  writeCollection("incidents", items);
+  return items[index];
+}
+
+export function deleteIncident(id: string): boolean {
+  const items = readCollection<Incident>("incidents");
+  const next = items.filter((i) => i.id !== id);
+  const removed = next.length !== items.length;
+  if (removed) writeCollection("incidents", next);
+  return removed;
+}
+
+// Finds the nearest personnel, cargo, and safety/medical resources to an
+// incident location. Uses the known-location coordinate registry when
+// available; falls back to "same named location" grouping otherwise, so
+// the feature degrades gracefully instead of returning nothing.
+export function findNearestAssets(location: string, limit = 5): NearestAsset[] {
+  const origin = lookupLocation(location);
+  const personnel = listPersonnel();
+  const cargo = listCargo();
+  const inventory = listInventory();
+
+  const candidates: NearestAsset[] = [];
+
+  for (const p of personnel) {
+    const loc = lookupLocation(p.currentLocation);
+    const distance = origin && loc ? distanceKm(origin, loc) : p.currentLocation.trim().toLowerCase() === location.trim().toLowerCase() ? 0 : undefined;
+    candidates.push({ kind: "personnel", id: p.id, name: p.name, location: p.currentLocation, detail: `${p.role} · ${p.status.replace("_", " ")}`, distanceKm: distance });
+  }
+
+  for (const c of cargo) {
+    const loc = lookupLocation(c.currentLocation);
+    const distance = origin && loc ? distanceKm(origin, loc) : (c.currentLocation ?? "").trim().toLowerCase() === location.trim().toLowerCase() ? 0 : undefined;
+    candidates.push({ kind: "cargo", id: c.id, name: c.description, location: c.currentLocation ?? c.origin, detail: `${c.manifestId} · ${c.weightKg}kg · ${c.status.replace("_", " ")}`, distanceKm: distance });
+  }
+
+  for (const r of inventory) {
+    if (!["medical", "safety"].includes(r.category.toLowerCase())) continue;
+    const loc = lookupLocation(r.location);
+    const distance = origin && loc ? distanceKm(origin, loc) : r.location.trim().toLowerCase() === location.trim().toLowerCase() ? 0 : undefined;
+    candidates.push({ kind: "resource", id: r.id, name: r.name, location: r.location, detail: `${r.quantity} ${r.unit} available`, distanceKm: distance });
+  }
+
+  return candidates
+    .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+    .slice(0, limit);
 }

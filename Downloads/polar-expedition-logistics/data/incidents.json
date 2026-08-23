@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "3ab20353-24ec-4646-8081-fbe1953f50b3",
+      "expeditionId": "EXP-001",
+      "type": "mechanical",
+      "severity": "watch",
+      "status": "responding",
+      "title": "antartic",
+      "location": "indian ocean",
+      "declaredBy": "jake",
+      "affectedPersonnelIds": [],
+      "notes": "sailing smooth speed issue",
+      "timeline": [
+        {
+          "id": "3957bb48-ae87-45b4-9c07-91f5721bd8ff",
+          "timestamp": "2026-08-23T11:33:16.461Z",
+          "label": "Incident declared by jake",
+          "actor": "jake"
+        },
+        {
+          "id": "2ac8c976-c5dd-4f0c-ab6b-096a1bcdbb6c",
+          "timestamp": "2026-08-23T11:34:02.469Z",
+          "label": "Status changed to \"responding\"",
+          "actor": "Base command"
+        }
+      ],
+      "createdAt": "2026-08-23T11:33:16.461Z",
+      "updatedAt": "2026-08-23T11:34:02.469Z"
+    }
+  ]
+}

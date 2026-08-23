@@ -4,7 +4,7 @@
       "id": "CG-2041",
       "manifestId": "M-2041",
       "description": "Ice core drilling kit",
-      "status": "in_transit",
+      "status": "delivered",
       "origin": "Kangerlussuaq Camp",
       "destination": "Transect 4",
       "currentLocation": "Kangerlussuaq Camp",
@@ -13,13 +13,13 @@
       "expeditionId": "EXP-001",
       "weightKg": 186,
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T08:00:00Z"
+      "updatedAt": "2026-08-23T11:39:25.149Z"
     },
     {
       "id": "CG-2042",
       "manifestId": "M-2042",
       "description": "Emergency fuel cache",
-      "status": "staged",
+      "status": "in_transit",
       "origin": "Depot North",
       "destination": "Kangerlussuaq Camp",
       "currentLocation": "Depot North",
@@ -28,7 +28,7 @@
       "expeditionId": "EXP-001",
       "weightKg": 420,
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T07:00:00Z"
+      "updatedAt": "2026-08-23T11:39:29.232Z"
     },
     {
       "id": "CG-3188",

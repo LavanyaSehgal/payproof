@@ -4,7 +4,7 @@
       "id": "INV-101",
       "name": "Jet fuel",
       "category": "Fuel",
-      "quantity": 1240,
+      "quantity": 1238,
       "unit": "L",
       "reorderThreshold": 500,
       "availableQuantity": 1240,
@@ -13,7 +13,7 @@
       "expeditionId": "EXP-001",
       "location": "Depot North",
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T04:00:00Z"
+      "updatedAt": "2026-08-23T11:29:41.388Z"
     },
     {
       "id": "INV-102",

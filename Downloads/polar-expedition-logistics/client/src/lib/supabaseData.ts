@@ -11,8 +11,12 @@ import type {
   ExpeditionAlert,
   ExpeditionStatus,
   CargoStatus,
+  Incident,
+  IncidentType,
+  IncidentSeverity,
+  IncidentStatus,
+  NearestAsset,
 } from "@shared/expedition";
-
 export interface CargoItem {
   id: string;
   manifestId: string;
@@ -99,17 +103,16 @@ export async function createExpedition(input: { name: string; startDate: string;
   return data;
 }
 
-export async function createCargo(input: { manifestId: string; description: string; origin: string; destination: string; weightKg: number }) {
+export async function createCargo(input: { manifestId: string; description: string; origin: string; destination: string; weightKg: number; expeditionId?: string }) {
   const { data } = await axios.post<CargoItem>("/api/cargo", input);
   return data;
 }
-
 export async function updateCargoStatus(id: string, status: CargoStatus) {
   const { data } = await axios.patch<CargoItem>(`/api/cargo/${id}/status`, { status });
   return data;
 }
 
-export async function createInventory(input: { name: string; category: string; quantity: number; unit: string; reorderThreshold: number; location: string }) {
+export async function createInventory(input: { name: string; category: string; quantity: number; unit: string; reorderThreshold: number; location: string; expeditionId?: string }) {
   const { data } = await axios.post<InventoryItem>("/api/inventory", input);
   return data;
 }
@@ -119,7 +122,7 @@ export async function adjustInventory(id: string, delta: number) {
   return data;
 }
 
-export async function createPersonnel(input: { name: string; role: string; currentLocation: string }) {
+export async function createPersonnel(input: { name: string; role: string; currentLocation: string; expeditionId?: string }) {
   const { data } = await axios.post<PersonnelMember>("/api/personnel", input);
   return data;
 }
@@ -130,4 +133,50 @@ export async function checkInPersonnel(id: string) {
 }
 
 // Re-exported so pages that imported ExpeditionStatus from this module keep working.
+// ---------------------------------------------------------------------------
+// Emergency response
+// ---------------------------------------------------------------------------
+
+export async function listIncidents(): Promise<Incident[]> {
+  const { data } = await axios.get<{ incidents: Incident[] }>("/api/incidents");
+  return data.incidents ?? [];
+}
+
+export async function getIncident(id: string): Promise<Incident | null> {
+  try {
+    const { data } = await axios.get<Incident>(`/api/incidents/${id}`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function declareIncident(input: {
+  expeditionId?: string;
+  type: IncidentType;
+  severity: IncidentSeverity;
+  title: string;
+  location: string;
+  declaredBy: string;
+  affectedPersonnelIds?: string[];
+  notes?: string;
+}) {
+  const { data } = await axios.post<Incident>("/api/incidents", input);
+  return data;
+}
+
+export async function updateIncidentStatus(id: string, status: IncidentStatus, actor?: string) {
+  const { data } = await axios.patch<Incident>(`/api/incidents/${id}`, { status, actor });
+  return data;
+}
+
+export async function addIncidentNote(id: string, label: string, actor?: string) {
+  const { data } = await axios.post<Incident>(`/api/incidents/${id}/timeline`, { label, actor });
+  return data;
+}
+
+export async function getNearestAssets(id: string): Promise<NearestAsset[]> {
+  const { data } = await axios.get<{ assets: NearestAsset[] }>(`/api/incidents/${id}/nearest-assets`);
+  return data.assets ?? [];
+}
 export type { ExpeditionStatus };

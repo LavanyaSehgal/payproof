@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Link, Route, useLocation } from "wouter";
-import { ArrowLeft, Box, Compass, Fuel, LayoutDashboard, Map, Users } from "lucide-react";
+import { ArrowLeft, Box, Compass, Fuel, LayoutDashboard, Map, ShieldAlert, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -9,6 +9,7 @@ const navItems = [
   { href: "/dashboard/cargo", label: "Cargo tracking", icon: Box },
   { href: "/dashboard/inventory", label: "Inventory", icon: Fuel },
   { href: "/dashboard/personnel", label: "Personnel", icon: Users },
+  { href: "/dashboard/emergency", label: "Emergency response", icon: ShieldAlert },
 ];
 
 export default function AppShell({ title, children }: { title: string; children: ReactNode }) {
