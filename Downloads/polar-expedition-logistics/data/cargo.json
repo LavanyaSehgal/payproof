@@ -19,7 +19,7 @@
       "id": "CG-2042",
       "manifestId": "M-2042",
       "description": "Emergency fuel cache",
-      "status": "staged",
+      "status": "delivered",
       "origin": "Depot North",
       "destination": "Kangerlussuaq Camp",
       "currentLocation": "Depot North",
@@ -28,13 +28,13 @@
       "expeditionId": "EXP-001",
       "weightKg": 420,
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T07:00:00Z"
+      "updatedAt": "2026-08-23T07:43:46.641Z"
     },
     {
       "id": "CG-3188",
       "manifestId": "M-3188",
       "description": "Satellite sensor array",
-      "status": "delivered",
+      "status": "in_transit",
       "origin": "McMurdo Station",
       "destination": "Grid Echo",
       "currentLocation": "Grid Echo",
@@ -43,7 +43,7 @@
       "expeditionId": "EXP-003",
       "weightKg": 92,
       "createdAt": "2026-08-22T04:00:00Z",
-      "updatedAt": "2026-08-23T06:00:00Z"
+      "updatedAt": "2026-08-23T07:42:21.862Z"
     },
     {
       "id": "CG-4012",
@@ -64,12 +64,12 @@
       "id": "452fb71e-f1ac-405a-9939-9c0bfd7d6a1f",
       "manifestId": "API-1787468135161",
       "description": "API test cargo",
-      "status": "staged",
+      "status": "in_transit",
       "origin": "Base Alpha",
       "destination": "South Camp",
       "weightKg": 12,
       "createdAt": "2026-08-23T06:55:35.383Z",
-      "updatedAt": "2026-08-23T06:55:35.383Z"
+      "updatedAt": "2026-08-23T07:42:18.969Z"
     },
     {
       "id": "0c4037d7-5de3-43cb-bc0c-57cdf1f14362",

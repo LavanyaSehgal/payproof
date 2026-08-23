@@ -158,7 +158,7 @@ export default function ExpeditionsList() {
                   <TableCell>{expedition.leader}</TableCell>
                   <TableCell>{expedition.personnelCount}</TableCell>
                   <TableCell>{(expedition.cargo ?? []).length}</TableCell>
-                  <TableCell><span className="font-medium text-[#F05A36]">{expedition.progress}%</span><div className="mt-1 h-1 w-16 rounded-full bg-muted"><div className="h-full rounded-full bg-[#F05A36]" style={{ width: `${expedition.progress}%` }} /></div></TableCell>
+                  <TableCell><span className="font-medium text-[#F05A36]">{expedition.progress}%</span><div className="mx-auto mt-1 h-1 w-16 rounded-full bg-muted"><div className="h-full rounded-full bg-[#F05A36]" style={{ width: `${expedition.progress}%` }} /></div></TableCell>
                 </TableRow>
               ))}
             </TableBody>

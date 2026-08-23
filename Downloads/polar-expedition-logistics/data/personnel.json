@@ -9,9 +9,9 @@
       "expeditionId": "EXP-001",
       "communicationStatus": "Online",
       "deploymentDate": "2026-08-12",
-      "lastCheckIn": "2026-08-23T08:42:00Z",
+      "lastCheckIn": "2026-08-23T07:23:20.781Z",
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T08:42:00Z"
+      "updatedAt": "2026-08-23T07:23:20.781Z"
     },
     {
       "id": "PER-027",
@@ -35,9 +35,9 @@
       "expeditionId": "EXP-001",
       "communicationStatus": "Online",
       "deploymentDate": "2026-08-12",
-      "lastCheckIn": "2026-08-23T08:40:00Z",
+      "lastCheckIn": "2026-08-23T07:35:52.699Z",
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T08:40:00Z"
+      "updatedAt": "2026-08-23T07:35:52.699Z"
     },
     {
       "id": "PER-044",
@@ -81,9 +81,9 @@
       "role": "Tester",
       "status": "at_base",
       "currentLocation": "Base Alpha",
-      "lastCheckIn": "2026-08-23T06:55:59.112Z",
+      "lastCheckIn": "2026-08-23T07:43:33.516Z",
       "createdAt": "2026-08-23T06:55:59.112Z",
-      "updatedAt": "2026-08-23T06:55:59.112Z"
+      "updatedAt": "2026-08-23T07:43:33.516Z"
     }
   ]
 }

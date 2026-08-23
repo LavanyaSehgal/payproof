@@ -216,7 +216,7 @@ export default function Cargo() {
                   handleStatusChange(item.id, value as CargoStatus)
                 }
               >
-                <SelectTrigger className="w-[150px] h-8 text-xs">
+                <SelectTrigger className="mx-auto h-8 w-[150px] text-xs">
                   <SelectValue>
                     <Badge className={statusStyles[item.status]}>
                       {statusLabel[item.status]}

@@ -119,6 +119,10 @@ export async function adjustInventory(id: string, delta: number) {
   return data;
 }
 
+export async function deleteInventory(id: string) {
+  await axios.delete(`/api/inventory/${id}`);
+}
+
 export async function createPersonnel(input: { name: string; role: string; currentLocation: string }) {
   const { data } = await axios.post<PersonnelMember>("/api/personnel", input);
   return data;

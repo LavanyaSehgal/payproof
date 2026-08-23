@@ -34,7 +34,7 @@
       "id": "INV-103",
       "name": "Thermal suits",
       "category": "Equipment",
-      "quantity": 22,
+      "quantity": 21,
       "unit": "suits",
       "reorderThreshold": 6,
       "availableQuantity": 8,
@@ -43,7 +43,7 @@
       "expeditionId": "EXP-003",
       "location": "McMurdo Station",
       "createdAt": "2026-08-23T04:00:00Z",
-      "updatedAt": "2026-08-23T04:00:00Z"
+      "updatedAt": "2026-08-23T07:19:08.520Z"
     },
     {
       "id": "INV-104",
@@ -79,12 +79,12 @@
       "id": "a1f6d740-15b7-46a4-af4b-ed6bf8c1df88",
       "name": "API test item 1787468135161",
       "category": "Test",
-      "quantity": 4,
+      "quantity": 5,
       "unit": "kits",
       "reorderThreshold": 1,
       "location": "Base Alpha",
       "createdAt": "2026-08-23T06:55:35.393Z",
-      "updatedAt": "2026-08-23T06:55:35.393Z"
+      "updatedAt": "2026-08-23T07:16:52.700Z"
     },
     {
       "id": "2852ff3d-e973-4808-86ad-ff15bd61c9f8",
