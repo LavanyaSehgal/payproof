@@ -1,10 +1,11 @@
 import { type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
-import { ArrowLeft, Box, Compass, Fuel, LayoutDashboard, Users } from "lucide-react";
+import { Link, Route, useLocation } from "wouter";
+import { ArrowLeft, Box, Compass, Fuel, LayoutDashboard, Map, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/expeditions", label: "Expeditions", icon: Map },
   { href: "/dashboard/cargo", label: "Cargo tracking", icon: Box },
   { href: "/dashboard/inventory", label: "Inventory", icon: Fuel },
   { href: "/dashboard/personnel", label: "Personnel", icon: Users },

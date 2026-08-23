@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { Plus, Users } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { checkInPersonnel, createPersonnel, getOverviewData } from "@/lib/supabaseData";
 
 type PersonnelStatus = "in_field" | "in_transit" | "at_base" | "overdue";
 
@@ -19,6 +19,9 @@ interface PersonnelMember {
   status: PersonnelStatus;
   currentLocation: string;
   lastCheckIn: string;
+  expeditionId?: string;
+  communicationStatus?: string;
+  deploymentDate?: string;
 }
 
 const statusStyles: Record<PersonnelStatus, string> = {
@@ -32,7 +35,7 @@ const statusLabel: Record<PersonnelStatus, string> = {
   in_field: "In field",
   in_transit: "In transit",
   at_base: "At base",
-  overdue: "Overdue",
+  overdue: "Emergency / overdue",
 };
 
 export default function Personnel() {
@@ -46,7 +49,7 @@ export default function Personnel() {
   const load = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.get<{ personnel: PersonnelMember[] }>("/api/personnel");
+      const data = await getOverviewData();
       setItems(data.personnel ?? []);
       setError(null);
     } catch {
@@ -64,11 +67,7 @@ export default function Personnel() {
     if (!form.name.trim() || !form.role.trim() || !form.currentLocation.trim()) return;
     setSubmitting(true);
     try {
-      await axios.post("/api/personnel", {
-        name: form.name.trim(),
-        role: form.role.trim(),
-        currentLocation: form.currentLocation.trim(),
-      });
+      await createPersonnel({ name: form.name.trim(), role: form.role.trim(), currentLocation: form.currentLocation.trim() });
       setForm({ name: "", role: "", currentLocation: "" });
       setDialogOpen(false);
       await load();
@@ -81,7 +80,7 @@ export default function Personnel() {
 
   const handleCheckIn = async (id: string) => {
     try {
-      await axios.patch(`/api/personnel/${id}/checkin`, {});
+      await checkInPersonnel(id);
       await load();
     } catch {
       setError("Could not check in.");
@@ -135,6 +134,13 @@ export default function Personnel() {
         </Dialog>
       </div>
 
+      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Total personnel</p><p className="mt-1 text-3xl font-semibold">{items.length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Active</p><p className="mt-1 text-3xl font-semibold text-[#F05A36]">{items.filter((item) => item.status === "in_field").length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">In transit</p><p className="mt-1 text-3xl font-semibold">{items.filter((item) => item.status === "in_transit").length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Emergency / alert</p><p className="mt-1 text-3xl font-semibold text-destructive">{items.filter((item) => item.status === "overdue").length}</p></CardContent></Card>
+      </div>
+
       <Card>
         {loading ? (
           <CardContent className="py-10 text-center text-sm text-muted-foreground">Loading personnel…</CardContent>
@@ -150,8 +156,11 @@ export default function Personnel() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead>Expedition</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Communication</TableHead>
+                <TableHead>Deployed</TableHead>
                 <TableHead>Last check-in</TableHead>
                 <TableHead className="text-right">Action</TableHead>
               </TableRow>
@@ -161,10 +170,13 @@ export default function Personnel() {
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{p.role}</TableCell>
+                  <TableCell className="font-mono text-xs">{p.expeditionId ?? "Unassigned"}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{p.currentLocation}</TableCell>
                   <TableCell>
                     <Badge className={statusStyles[p.status]}>{statusLabel[p.status]}</Badge>
                   </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{p.communicationStatus ?? "Online"}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{p.deploymentDate ?? "-"}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{new Date(p.lastCheckIn).toLocaleString()}</TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" variant="outline" onClick={() => handleCheckIn(p.id)}>Check in</Button>

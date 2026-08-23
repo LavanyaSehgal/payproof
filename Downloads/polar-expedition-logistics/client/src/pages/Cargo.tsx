@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import { Box, Plus } from "lucide-react";
+import { Box, Plus, Search } from "lucide-react";
 import  AppShell  from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { createCargo, getOverviewData, updateCargoStatus } from "@/lib/supabaseData";
 
 type CargoStatus = "staged" | "in_transit" | "delivered" | "discrepancy";
 
@@ -21,6 +21,10 @@ interface CargoItem {
   origin: string;
   destination: string;
   weightKg: number;
+  currentLocation?: string;
+  eta?: string;
+  priority?: string;
+  expeditionId?: string;
 }
 
 const statusStyles: Record<CargoStatus, string> = {
@@ -34,7 +38,7 @@ const statusLabel: Record<CargoStatus, string> = {
   staged: "Staged",
   in_transit: "In transit",
   delivered: "Delivered",
-  discrepancy: "Discrepancy",
+  discrepancy: "At risk",
 };
 
 export default function Cargo() {
@@ -44,12 +48,15 @@ export default function Cargo() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ manifestId: "", description: "", origin: "", destination: "", weightKg: "" });
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | CargoStatus>("all");
+  const visibleItems = items.filter((item) => (statusFilter === "all" || item.status === statusFilter) && `${item.manifestId} ${item.description} ${item.destination} ${item.expeditionId ?? ""}`.toLowerCase().includes(query.toLowerCase()));
 
   const load = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.get<{ cargo: CargoItem[] }>("/api/cargo");
-      setItems(data.cargo);
+      const data = await getOverviewData();
+      setItems(Array.isArray(data.cargo) ? data.cargo : []);
       setError(null);
     } catch {
       setError("Could not load cargo data.");
@@ -66,13 +73,7 @@ export default function Cargo() {
     if (!form.manifestId.trim() || !form.description.trim() || !form.origin.trim() || !form.destination.trim()) return;
     setSubmitting(true);
     try {
-      await axios.post("/api/cargo", {
-        manifestId: form.manifestId.trim(),
-        description: form.description.trim(),
-        origin: form.origin.trim(),
-        destination: form.destination.trim(),
-        weightKg: form.weightKg ? Number(form.weightKg) : 0,
-      });
+      await createCargo({ manifestId: form.manifestId.trim(), description: form.description.trim(), origin: form.origin.trim(), destination: form.destination.trim(), weightKg: form.weightKg ? Number(form.weightKg) : 0 });
       setForm({ manifestId: "", description: "", origin: "", destination: "", weightKg: "" });
       setDialogOpen(false);
       await load();
@@ -86,7 +87,7 @@ export default function Cargo() {
   const handleStatusChange = async (id: string, status: CargoStatus) => {
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
     try {
-      await axios.patch(`/api/cargo/${id}/status`, { status });
+      await updateCargoStatus(id, status);
     } catch {
       setError("Could not update cargo status.");
       load();
@@ -150,12 +151,24 @@ export default function Cargo() {
         </Dialog>
       </div>
 
+      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Total cargo</p><p className="mt-1 text-3xl font-semibold">{items.length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">In transit</p><p className="mt-1 text-3xl font-semibold text-[#F05A36]">{items.filter((item) => item.status === "in_transit").length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Delivered</p><p className="mt-1 text-3xl font-semibold text-emerald-600">{items.filter((item) => item.status === "delivered").length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">At risk</p><p className="mt-1 text-3xl font-semibold text-destructive">{items.filter((item) => item.status === "discrepancy").length}</p></CardContent></Card>
+      </div>
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1"><Search size={16} className="absolute left-3 top-2.5 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search cargo, destination, expedition..." className="pl-9" /></div>
+        <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as "all" | CargoStatus)}><SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{(Object.keys(statusLabel) as CargoStatus[]).map((status) => <SelectItem key={status} value={status}>{statusLabel[status]}</SelectItem>)}</SelectContent></Select>
+      </div>
+
      <Card>
   {loading ? (
     <CardContent className="py-10 text-center text-sm text-muted-foreground">
       Loading cargo…
     </CardContent>
-  ) : (items?.length ?? 0) === 0 ? (
+  ) : visibleItems.length === 0 ? (
     <CardContent className="flex flex-col items-center gap-2 py-14 text-center">
       <Box size={28} className="text-muted-foreground" />
       <p className="font-medium">No cargo tracked yet</p>
@@ -170,13 +183,16 @@ export default function Cargo() {
           <TableHead>Manifest</TableHead>
           <TableHead>Description</TableHead>
           <TableHead>Route</TableHead>
+            <TableHead>Current / ETA</TableHead>
+            <TableHead>Expedition</TableHead>
+            <TableHead>Priority</TableHead>
           <TableHead>Weight</TableHead>
           <TableHead>Status</TableHead>
         </TableRow>
       </TableHeader>
 
       <TableBody>
-        {(items ?? []).map((item) => (
+        {visibleItems.map((item) => (
           <TableRow key={item.id}>
             <TableCell className="font-medium">
               {item.manifestId}
@@ -187,6 +203,9 @@ export default function Cargo() {
             <TableCell className="text-sm text-muted-foreground">
               {item.origin} → {item.destination}
             </TableCell>
+            <TableCell className="text-sm"><span>{item.currentLocation ?? item.origin}</span><span className="block text-xs text-muted-foreground">ETA {item.eta ?? "Pending"}</span></TableCell>
+            <TableCell className="font-mono text-xs">{item.expeditionId ?? "Unassigned"}</TableCell>
+            <TableCell>{item.priority ?? "Standard"}</TableCell>
 
             <TableCell>{item.weightKg} kg</TableCell>
 

@@ -2,6 +2,19 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
+import type {
+  Expedition,
+  ExpeditionStatus,
+  Waypoint,
+  ExpeditionCargo,
+  ExpeditionPersonnel,
+  ExpeditionResource,
+  ExpeditionAlert,
+  ExpeditionRoute,
+  CargoStatus,
+  PersonnelStatus,
+} from "../shared/expedition.js";
+export type { ExpeditionStatus, CargoStatus, PersonnelStatus } from "../shared/expedition.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,37 +51,30 @@ function writeCollection<T>(name: string, items: T[]): void {
   fs.writeFileSync(dataFile(name), JSON.stringify({ items }, null, 2), "utf-8");
 }
 
-export type ExpeditionStatus = "planning" | "active" | "completed" | "cancelled";
-
-export interface Waypoint {
-  id: string;
-  name: string;
-  notes?: string;
-}
-
-export interface Expedition {
-  id: string;
-  name: string;
-  status: ExpeditionStatus;
-  startDate: string; // ISO date
-  endDate?: string; // ISO date
-  personnelCount: number;
-  waypoints: Waypoint[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-function ensureStore(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify({ expeditions: [] }, null, 2), "utf-8");
-  }
-}
-
 function readAll(): Expedition[] {
-  return readCollection<Expedition>("expeditions");
+  const expeditions = readCollection<Partial<Expedition>>("expeditions").map(normalizeExpedition);
+  if (expeditions.length > 0) return expeditions;
+  const seeded = createSeedExpeditions();
+  writeAll(seeded);
+  return seeded;
+}
+
+function normalizeExpedition(record: Partial<Expedition>): Expedition {
+  return {
+    ...record,
+    location: record.location ?? "Polar field site",
+    leader: record.leader ?? "Unassigned",
+    progress: record.progress ?? 0,
+    personnelCount: record.personnelCount ?? 0,
+    waypoints: Array.isArray(record.waypoints) ? record.waypoints : [],
+    route: record.route ?? { summary: "Route planning in progress.", currentLocation: "Operations base", nextDestination: "To be assigned", fuelCheckpoints: [], estimatedTimeline: "Timeline pending" },
+    personnel: Array.isArray(record.personnel) ? record.personnel : [],
+    cargo: Array.isArray(record.cargo) ? record.cargo : [],
+    resources: Array.isArray(record.resources) ? record.resources : [],
+    alerts: Array.isArray(record.alerts) ? record.alerts : [],
+    contingencyPlan: record.contingencyPlan ?? "Contingency route to be confirmed during planning review.",
+    weatherStatus: record.weatherStatus ?? "Awaiting forecast",
+  } as Expedition;
 }
 
 function writeAll(expeditions: Expedition[]): void {
@@ -92,6 +98,29 @@ export interface CreateExpeditionInput {
   waypoints?: Array<{ name: string; notes?: string }>;
 }
 
+function createSeedExpeditions(): Expedition[] {
+  const now = new Date().toISOString();
+  const activePersonnel: ExpeditionPersonnel[] = [
+    { id: "PER-014", name: "Dr. Alex Morgan", role: "Expedition leader", status: "in_field", currentLocation: "Kangerlussuaq Camp", lastCheckIn: "2026-08-23T08:42:00Z" },
+    { id: "PER-027", name: "Maya Chen", role: "Glaciologist", status: "in_field", currentLocation: "Transect 4", lastCheckIn: "2026-08-23T08:35:00Z" },
+    { id: "PER-031", name: "Jonas Eriksen", role: "Field medic", status: "in_field", currentLocation: "Kangerlussuaq Camp", lastCheckIn: "2026-08-23T08:40:00Z" },
+  ];
+  const activeCargo: ExpeditionCargo[] = [
+    { id: "CG-2041", description: "Ice core drilling kit", type: "Research equipment", weightKg: 186, currentLocation: "Kangerlussuaq Camp", destination: "Transect 4", status: "in_transit" },
+    { id: "CG-2042", description: "Emergency fuel cache", type: "Fuel", weightKg: 420, currentLocation: "Depot North", destination: "Kangerlussuaq Camp", status: "staged" },
+  ];
+  const resources: ExpeditionResource[] = [
+    { id: "RES-1", name: "Jet fuel", category: "fuel", quantity: "1,240 L", status: "good", location: "Depot North" },
+    { id: "RES-2", name: "Field rations", category: "food", quantity: "11 days", status: "low", location: "Kangerlussuaq Camp" },
+    { id: "RES-3", name: "Trauma kits", category: "medical", quantity: "6 kits", status: "good", location: "Kangerlussuaq Camp" },
+    { id: "RES-4", name: "Satellite beacons", category: "safety", quantity: "18 units", status: "good", location: "Team cache" },
+    { id: "RES-5", name: "Drill batteries", category: "equipment", quantity: "2 packs", status: "critical", location: "Transect 4" },
+  ];
+  const route: ExpeditionRoute = { summary: "Kangerlussuaq airstrip to the Russell Glacier margin via Depot North and Transect 4.", currentLocation: "Kangerlussuaq Camp", nextDestination: "Transect 4", fuelCheckpoints: ["Depot North", "Kangerlussuaq Camp"], estimatedTimeline: "Day 12 of 17 · return window 28 Aug" };
+  const alerts: ExpeditionAlert[] = [{ id: "ALT-1", severity: "watch", title: "Whiteout watch", detail: "Visibility may fall below 800 m after 18:00 UTC.", timestamp: "2h ago" }, { id: "ALT-2", severity: "critical", title: "Battery cache low", detail: "Resupply drill batteries before the next transect.", timestamp: "35m ago" }];
+  return [{ id: "EXP-001", name: "Arctic Research Expedition", location: "Greenland Ice Sheet", leader: "Dr. Alex Morgan", status: "active", startDate: "2026-08-12", endDate: "2026-08-28", progress: 68, personnelCount: 18, waypoints: [{ id: "WP-1", name: "Kangerlussuaq Camp", notes: "Base operations", eta: "12 Aug", status: "complete" }, { id: "WP-2", name: "Depot North", notes: "Fuel and food resupply", eta: "23 Aug", status: "current" }, { id: "WP-3", name: "Transect 4", notes: "Ice core collection", eta: "25 Aug", status: "upcoming" }], route, personnel: activePersonnel, cargo: activeCargo, resources, alerts, contingencyPlan: "If the Russell Glacier route closes, hold at Depot North and divert south via the Isortoq corridor. A Twin Otter extraction window is reserved for 26 Aug.", weatherStatus: "Operational with whiteout watch", createdAt: now, updatedAt: now }, { id: "EXP-002", name: "Svalbard Aurora Survey", location: "Svalbard, Norway", leader: "Prof. Ingrid Solberg", status: "planning", startDate: "2026-09-04", endDate: "2026-09-18", progress: 24, personnelCount: 11, waypoints: [{ id: "WP-4", name: "Longyearbyen", notes: "Staging and briefing", eta: "04 Sep", status: "upcoming" }, { id: "WP-5", name: "Ny-Ålesund", notes: "Aurora observation site", eta: "08 Sep", status: "upcoming" }], route: { summary: "Longyearbyen to Ny-Ålesund with coastal observation legs.", currentLocation: "Longyearbyen", nextDestination: "Ny-Ålesund", fuelCheckpoints: ["Longyearbyen depot"], estimatedTimeline: "Planning phase · departure 04 Sep" }, personnel: [], cargo: [], resources: [], alerts: [{ id: "ALT-3", severity: "info", title: "Permit review pending", detail: "Research access permits are due for review on 26 Aug.", timestamp: "1d ago" }], contingencyPlan: "If sea ice blocks the northern route, consolidate observations at Isfjord Radio and return through Longyearbyen.", weatherStatus: "Planning baseline", createdAt: now, updatedAt: now }];
+}
+
 export function createExpedition(input: CreateExpeditionInput): Expedition {
   const expeditions = readAll();
   const now = new Date().toISOString();
@@ -103,6 +132,16 @@ export function createExpedition(input: CreateExpeditionInput): Expedition {
     endDate: input.endDate,
     personnelCount: input.personnelCount ?? 0,
     waypoints: (input.waypoints ?? []).map((w) => ({ id: randomUUID(), name: w.name, notes: w.notes })),
+    location: "Polar field site",
+    leader: "Unassigned",
+    progress: 0,
+    route: { summary: "Route planning in progress.", currentLocation: "Operations base", nextDestination: "To be assigned", fuelCheckpoints: [], estimatedTimeline: "Timeline pending" },
+    personnel: [],
+    cargo: [],
+    resources: [],
+    alerts: [],
+    contingencyPlan: "Contingency route to be confirmed during planning review.",
+    weatherStatus: "Awaiting forecast",
     createdAt: now,
     updatedAt: now,
   };
@@ -140,6 +179,33 @@ export function deleteExpedition(id: string): boolean {
   return removed;
 }
 
+export function addWaypoint(expeditionId: string, waypoint: { name: string; notes?: string }): Expedition | undefined {
+  const expeditions = readAll();
+  const index = expeditions.findIndex((e) => e.id === expeditionId);
+  if (index === -1) return undefined;
+  const newWaypoint: Waypoint = { id: randomUUID(), name: waypoint.name, notes: waypoint.notes };
+  expeditions[index] = {
+    ...expeditions[index],
+    waypoints: [...expeditions[index].waypoints, newWaypoint],
+    updatedAt: new Date().toISOString(),
+  };
+  writeAll(expeditions);
+  return expeditions[index];
+}
+
+export function removeWaypoint(expeditionId: string, waypointId: string): Expedition | undefined {
+  const expeditions = readAll();
+  const index = expeditions.findIndex((e) => e.id === expeditionId);
+  if (index === -1) return undefined;
+  expeditions[index] = {
+    ...expeditions[index],
+    waypoints: expeditions[index].waypoints.filter((w) => w.id !== waypointId),
+    updatedAt: new Date().toISOString(),
+  };
+  writeAll(expeditions);
+  return expeditions[index];
+}
+
 export interface DashboardSummary {
   totalExpeditions: number;
   activeExpeditions: number;
@@ -147,6 +213,7 @@ export interface DashboardSummary {
   personnelInField: number; // sum of personnelCount across active expeditions
   expeditions: Expedition[];
   cargoInTransit: number;
+  totalCargo: number;
   lowStockItems: number;
   personnelTracked: number;
 }
@@ -174,6 +241,7 @@ export function getDashboardSummary(): DashboardSummary {
     personnelInField: activeExpeditions.reduce((sum, e) => sum + e.personnelCount, 0),
     expeditions,
     cargoInTransit: cargo.filter((c) => c.status === "in_transit").length,
+    totalCargo: cargo.length,
     lowStockItems: inventory.filter((i) => i.quantity <= i.reorderThreshold).length,
     personnelTracked: personnel.length,
   };
@@ -183,8 +251,6 @@ export function getDashboardSummary(): DashboardSummary {
 // Cargo tracking
 // ---------------------------------------------------------------------------
 
-export type CargoStatus = "staged" | "in_transit" | "delivered" | "discrepancy";
-
 export interface CargoItem {
   id: string;
   manifestId: string;
@@ -193,6 +259,10 @@ export interface CargoItem {
   origin: string;
   destination: string;
   weightKg: number;
+  currentLocation?: string;
+  eta?: string;
+  priority?: string;
+  expeditionId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -258,6 +328,10 @@ export interface InventoryItem {
   unit: string;
   reorderThreshold: number;
   location: string;
+  availableQuantity?: number;
+  assignedQuantity?: number;
+  condition?: string;
+  expeditionId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -319,8 +393,6 @@ export function deleteInventoryItem(id: string): boolean {
 // Personnel movement
 // ---------------------------------------------------------------------------
 
-export type PersonnelStatus = "in_field" | "in_transit" | "at_base" | "overdue";
-
 export interface PersonnelMember {
   id: string;
   name: string;
@@ -328,6 +400,9 @@ export interface PersonnelMember {
   status: PersonnelStatus;
   currentLocation: string;
   lastCheckIn: string; // ISO datetime
+  expeditionId?: string;
+  communicationStatus?: string;
+  deploymentDate?: string;
   createdAt: string;
   updatedAt: string;
 }

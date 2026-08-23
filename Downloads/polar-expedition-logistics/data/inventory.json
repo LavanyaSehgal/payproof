@@ -1,0 +1,101 @@
+{
+  "items": [
+    {
+      "id": "INV-101",
+      "name": "Jet fuel",
+      "category": "Fuel",
+      "quantity": 1240,
+      "unit": "L",
+      "reorderThreshold": 500,
+      "availableQuantity": 1240,
+      "assignedQuantity": 0,
+      "condition": "Serviceable",
+      "expeditionId": "EXP-001",
+      "location": "Depot North",
+      "createdAt": "2026-08-23T04:00:00Z",
+      "updatedAt": "2026-08-23T04:00:00Z"
+    },
+    {
+      "id": "INV-102",
+      "name": "Field rations",
+      "category": "Food",
+      "quantity": 11,
+      "unit": "days",
+      "reorderThreshold": 14,
+      "availableQuantity": 2,
+      "assignedQuantity": 9,
+      "condition": "Good",
+      "expeditionId": "EXP-001",
+      "location": "Kangerlussuaq Camp",
+      "createdAt": "2026-08-23T04:00:00Z",
+      "updatedAt": "2026-08-23T04:00:00Z"
+    },
+    {
+      "id": "INV-103",
+      "name": "Thermal suits",
+      "category": "Equipment",
+      "quantity": 22,
+      "unit": "suits",
+      "reorderThreshold": 6,
+      "availableQuantity": 8,
+      "assignedQuantity": 14,
+      "condition": "Inspected",
+      "expeditionId": "EXP-003",
+      "location": "McMurdo Station",
+      "createdAt": "2026-08-23T04:00:00Z",
+      "updatedAt": "2026-08-23T04:00:00Z"
+    },
+    {
+      "id": "INV-104",
+      "name": "Trauma kits",
+      "category": "Medical",
+      "quantity": 2,
+      "unit": "kits",
+      "reorderThreshold": 4,
+      "availableQuantity": 0,
+      "assignedQuantity": 2,
+      "condition": "Good",
+      "expeditionId": "EXP-004",
+      "location": "Tuktoyaktuk",
+      "createdAt": "2026-08-23T04:00:00Z",
+      "updatedAt": "2026-08-23T04:00:00Z"
+    },
+    {
+      "id": "INV-105",
+      "name": "Satellite beacons",
+      "category": "Safety",
+      "quantity": 18,
+      "unit": "units",
+      "reorderThreshold": 8,
+      "availableQuantity": 18,
+      "assignedQuantity": 0,
+      "condition": "Good",
+      "expeditionId": "EXP-001",
+      "location": "Team cache",
+      "createdAt": "2026-08-23T04:00:00Z",
+      "updatedAt": "2026-08-23T04:00:00Z"
+    },
+    {
+      "id": "a1f6d740-15b7-46a4-af4b-ed6bf8c1df88",
+      "name": "API test item 1787468135161",
+      "category": "Test",
+      "quantity": 4,
+      "unit": "kits",
+      "reorderThreshold": 1,
+      "location": "Base Alpha",
+      "createdAt": "2026-08-23T06:55:35.393Z",
+      "updatedAt": "2026-08-23T06:55:35.393Z"
+    },
+    {
+      "id": "2852ff3d-e973-4808-86ad-ff15bd61c9f8",
+      "name": "API test item 1787468158944",
+      "category": "Test",
+      "quantity": 4,
+      "unit": "kits",
+      "reorderThreshold": 1,
+      "location": "Base Alpha",
+      "createdAt": "2026-08-23T06:55:59.089Z",
+      "updatedAt": "2026-08-23T06:55:59.089Z"
+    }
+  ]
+}

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { Fuel, Minus, Plus } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { adjustInventory, createInventory, getOverviewData } from "@/lib/supabaseData";
 
 interface InventoryItem {
   id: string;
@@ -18,6 +18,10 @@ interface InventoryItem {
   unit: string;
   reorderThreshold: number;
   location: string;
+  availableQuantity?: number;
+  assignedQuantity?: number;
+  condition?: string;
+  expeditionId?: string;
 }
 
 export default function Inventory() {
@@ -31,8 +35,8 @@ export default function Inventory() {
   const load = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.get<{ inventory: InventoryItem[] }>("/api/inventory");
-      setItems(data.inventory);
+      const data = await getOverviewData();
+      setItems(Array.isArray(data.inventory) ? data.inventory : []);
       setError(null);
     } catch {
       setError("Could not load inventory data.");
@@ -49,14 +53,7 @@ export default function Inventory() {
     if (!form.name.trim() || !form.category.trim() || !form.unit.trim() || !form.location.trim() || !form.quantity) return;
     setSubmitting(true);
     try {
-      await axios.post("/api/inventory", {
-        name: form.name.trim(),
-        category: form.category.trim(),
-        quantity: Number(form.quantity),
-        unit: form.unit.trim(),
-        reorderThreshold: form.reorderThreshold ? Number(form.reorderThreshold) : 0,
-        location: form.location.trim(),
-      });
+      await createInventory({ name: form.name.trim(), category: form.category.trim(), quantity: Number(form.quantity), unit: form.unit.trim(), reorderThreshold: form.reorderThreshold ? Number(form.reorderThreshold) : 0, location: form.location.trim() });
       setForm({ name: "", category: "", quantity: "", unit: "", reorderThreshold: "", location: "" });
       setDialogOpen(false);
       await load();
@@ -70,7 +67,7 @@ export default function Inventory() {
   const handleAdjust = async (id: string, delta: number) => {
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, quantity: Math.max(0, i.quantity + delta) } : i)));
     try {
-      await axios.patch(`/api/inventory/${id}/adjust`, { delta });
+      await adjustInventory(id, delta);
     } catch {
       setError("Could not adjust quantity.");
       load();
@@ -140,6 +137,13 @@ export default function Inventory() {
         </Dialog>
       </div>
 
+      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Total items</p><p className="mt-1 text-3xl font-semibold">{items.length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Available</p><p className="mt-1 text-3xl font-semibold text-emerald-600">{items.filter((item) => item.quantity > item.reorderThreshold).length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Low stock</p><p className="mt-1 text-3xl font-semibold text-amber-600">{items.filter((item) => item.quantity > 0 && item.quantity <= item.reorderThreshold).length}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Critical</p><p className="mt-1 text-3xl font-semibold text-destructive">{items.filter((item) => item.quantity === 0).length}</p></CardContent></Card>
+      </div>
+
       <Card>
         {loading ? (
           <CardContent className="py-10 text-center text-sm text-muted-foreground">Loading inventory…</CardContent>
@@ -157,6 +161,9 @@ export default function Inventory() {
                 <TableHead>Category</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Quantity</TableHead>
+                <TableHead>Available / assigned</TableHead>
+                <TableHead>Condition</TableHead>
+                <TableHead>Expedition</TableHead>
                 <TableHead className="text-right">Adjust</TableHead>
               </TableRow>
             </TableHeader>
@@ -170,8 +177,11 @@ export default function Inventory() {
                     <TableCell className="text-sm text-muted-foreground">{item.location}</TableCell>
                     <TableCell>
                       <span className={low ? "text-destructive font-medium" : ""}>{item.quantity} {item.unit}</span>
-                      {low && <Badge className="ml-2 border-destructive/30 text-destructive bg-destructive/5">Low stock</Badge>}
+                      <Badge className={`ml-2 ${item.quantity === 0 ? "border-destructive/30 text-destructive bg-destructive/5" : low ? "border-amber-300 text-amber-700 bg-amber-50" : "border-emerald-200 text-emerald-700 bg-emerald-50"}`}>{item.quantity === 0 ? "Critical" : low ? "Low stock" : "Available"}</Badge>
                     </TableCell>
+                    <TableCell>{item.availableQuantity ?? item.quantity} / {item.assignedQuantity ?? 0}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{item.condition ?? "Serviceable"}</TableCell>
+                    <TableCell className="font-mono text-xs">{item.expeditionId ?? "Unassigned"}</TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center gap-1">
                         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleAdjust(item.id, -1)}>

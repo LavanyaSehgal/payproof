@@ -1,24 +1,11 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import { Plus, Snowflake, Users } from "lucide-react";
+import { Link } from "wouter";
+import { AlertTriangle, Box, CalendarClock, CheckCircle2, Users } from "lucide-react";
 import AppShell from "@/components/AppShell";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-interface Expedition {
-  id: string;
-  name: string;
-  status: "planning" | "active" | "completed" | "cancelled";
-  startDate: string;
-  endDate?: string;
-  personnelCount: number;
-  waypoints: { id: string; name: string; notes?: string }[];
-}
+import type { Expedition } from "@shared/expedition";
+import { getOverviewData } from "@/lib/supabaseData";
 
 interface DashboardSummary {
   totalExpeditions: number;
@@ -27,6 +14,7 @@ interface DashboardSummary {
   personnelInField: number;
   expeditions: Expedition[];
   cargoInTransit: number;
+  totalCargo: number;
   lowStockItems: number;
   personnelTracked: number;
 }
@@ -35,6 +23,7 @@ const statusStyles: Record<Expedition["status"], string> = {
   active: "border-transparent bg-[#F05A36] text-white",
   planning: "border-[#1c3f57]/30 text-[#1c3f57] bg-[#1c3f57]/5",
   completed: "border-transparent bg-muted text-muted-foreground",
+  at_risk: "border-transparent bg-amber-500 text-white",
   cancelled: "border-destructive/30 text-destructive bg-destructive/5",
 };
 
@@ -42,16 +31,13 @@ export default function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-
-  const [form, setForm] = useState({ name: "", startDate: "", personnelCount: "" });
-
+  const expeditions = summary?.expeditions ?? [];
   const loadDashboard = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.get<DashboardSummary>("/api/dashboard");
-      setSummary(data);
+      const data = await getOverviewData();
+      const activeExpeditions = data.expeditions.filter((expedition) => expedition.status === "active");
+      setSummary({ totalExpeditions: data.expeditions.length, activeExpeditions: activeExpeditions.length, upcomingDepartures: data.expeditions.filter((expedition) => expedition.status === "planning").length, personnelInField: activeExpeditions.reduce((total, expedition) => total + expedition.personnelCount, 0), expeditions: data.expeditions, cargoInTransit: data.cargo.filter((item) => item.status === "in_transit").length, totalCargo: data.cargo.length, lowStockItems: data.inventory.filter((item) => item.quantity <= item.reorderThreshold).length, personnelTracked: data.personnel.length });
       setError(null);
     } catch {
       setError("Could not load expedition data.");
@@ -64,24 +50,8 @@ export default function Dashboard() {
     loadDashboard();
   }, []);
 
-  const handleCreate = async () => {
-    if (!form.name.trim() || !form.startDate) return;
-    setSubmitting(true);
-    try {
-      await axios.post("/api/expeditions", {
-        name: form.name.trim(),
-        startDate: form.startDate,
-        personnelCount: form.personnelCount ? Number(form.personnelCount) : 0,
-      });
-      setForm({ name: "", startDate: "", personnelCount: "" });
-      setDialogOpen(false);
-      await loadDashboard();
-    } catch {
-      setError("Could not create expedition.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const criticalAlerts = expeditions.flatMap((expedition) => (expedition.alerts ?? []).filter((alert) => alert.severity === "critical"));
+  const activeMissions = expeditions.filter((expedition) => expedition.status === "active" || expedition.status === "at_risk");
 
   return (
     <AppShell title="Overview">
@@ -100,6 +70,9 @@ export default function Dashboard() {
             {loading ? "—" : summary?.activeExpeditions ?? 0}
           </CardContent>
         </Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><Box size={14} /> Total cargo</CardTitle></CardHeader><CardContent className="text-3xl font-semibold">{loading ? "—" : summary?.totalCargo ?? 0}</CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><CalendarClock size={14} /> Upcoming missions</CardTitle></CardHeader><CardContent className="text-3xl font-semibold">{loading ? "—" : summary?.upcomingDepartures ?? 0}</CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><AlertTriangle size={14} /> Critical alerts</CardTitle></CardHeader><CardContent className="text-3xl font-semibold text-destructive">{loading ? "—" : criticalAlerts.length}</CardContent></Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">Cargo in transit</CardTitle>
@@ -118,89 +91,22 @@ export default function Dashboard() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground flex items-center gap-1">
-              <Users size={14} /> Personnel tracked
+              <CardTitle className="text-sm text-muted-foreground flex items-center gap-1">
+              <Users size={14} /> Personnel deployed
             </CardTitle>
           </CardHeader>
           <CardContent className="text-3xl font-semibold">
-            {loading ? "—" : summary?.personnelTracked ?? 0}
+            {loading ? "—" : summary?.personnelInField ?? 0}
           </CardContent>
         </Card>
       </div>
 
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Expeditions</h2>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-[#F05A36] hover:bg-[#F05A36]/90">
-              <Plus size={16} className="mr-1" /> New expedition
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>New expedition</DialogTitle>
-              <DialogDescription>Create a new expedition record. You can add waypoints and personnel later.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="name">Name</Label>
-                <Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Ross Shelf Traverse" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="startDate">Start date</Label>
-                <Input id="startDate" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="personnelCount">Personnel count</Label>
-                <Input id="personnelCount" type="number" min={0} value={form.personnelCount} onChange={(e) => setForm({ ...form, personnelCount: e.target.value })} />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleCreate} disabled={submitting || !form.name.trim() || !form.startDate} className="bg-[#F05A36] hover:bg-[#F05A36]/90">
-                {submitting ? "Creating…" : "Create"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+      <div className="mb-8 grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2"><CardHeader><CardTitle className="text-base">Mission pulse</CardTitle></CardHeader><CardContent className="space-y-4">{activeMissions.length === 0 ? <p className="text-sm text-muted-foreground">No active missions reported.</p> : activeMissions.map((expedition) => <Link key={expedition.id} href={`/dashboard/expeditions/${expedition.id}`} className="block rounded-md border p-3 transition-colors hover:border-[#F05A36]"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{expedition.name}</p><p className="font-mono text-xs text-muted-foreground">{expedition.id} · {expedition.location}</p></div><Badge className={statusStyles[expedition.status]}>{expedition.status.replace("_", " ")}</Badge></div><div className="mt-3 flex items-center gap-3"><div className="h-1.5 flex-1 rounded-full bg-muted"><div className="h-full rounded-full bg-[#F05A36]" style={{ width: `${expedition.progress}%` }} /></div><span className="text-xs font-medium text-[#F05A36]">{expedition.progress}%</span></div></Link>)}</CardContent></Card>
+        <Card><CardHeader><CardTitle className="text-base">Mission mix</CardTitle></CardHeader><CardContent className="space-y-3 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Active / at risk</span><strong>{activeMissions.length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Planned</span><strong>{expeditions.filter((expedition) => expedition.status === "planning").length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Completed</span><strong>{expeditions.filter((expedition) => expedition.status === "completed").length}</strong></div><Link href="/dashboard/expeditions" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[#F05A36] hover:underline"><CheckCircle2 size={15} /> View expedition management</Link></CardContent></Card>
       </div>
 
-      <Card>
-        {loading ? (
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">Loading expeditions…</CardContent>
-        ) : !summary || !summary.expeditions || summary.expeditions.length === 0 ? (
-          <CardContent className="flex flex-col items-center gap-2 py-14 text-center">
-            <Snowflake size={28} className="text-muted-foreground" />
-            <p className="font-medium">No expeditions yet</p>
-            <p className="text-sm text-muted-foreground">Create your first expedition to start building the operating picture.</p>
-          </CardContent>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Start date</TableHead>
-                <TableHead>Personnel</TableHead>
-                <TableHead>Waypoints</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(summary.expeditions ?? []).map((expedition) => (
-                <TableRow key={expedition.id}>
-                  <TableCell className="font-medium">{expedition.name}</TableCell>
-                  <TableCell>
-                    <Badge className={statusStyles[expedition.status]}>{expedition.status}</Badge>
-                  </TableCell>
-                  <TableCell>{new Date(expedition.startDate).toLocaleDateString()}</TableCell>
-                  <TableCell>{expedition.personnelCount}</TableCell>
-                  <TableCell>{expedition.waypoints?.length ?? 0}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+      <div className="grid gap-6 md:grid-cols-2"><Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><AlertTriangle size={17} /> Inventory & alert watch</CardTitle></CardHeader><CardContent className="space-y-3 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Items below reorder level</span><strong className="text-amber-600">{summary?.lowStockItems ?? 0}</strong></div>{criticalAlerts.length ? criticalAlerts.slice(0, 3).map((alert) => <div key={alert.id} className="border-t pt-3"><p className="font-medium text-destructive">{alert.title}</p><p className="text-xs text-muted-foreground">{alert.detail}</p></div>) : <p className="border-t pt-3 text-muted-foreground">No critical expedition alerts.</p>}</CardContent></Card><Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Users size={17} /> Personnel status</CardTitle></CardHeader><CardContent className="space-y-3 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Deployed in active missions</span><strong>{summary?.personnelInField ?? 0}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Personnel records tracked</span><strong>{summary?.personnelTracked ?? 0}</strong></div><div className="border-t pt-3 text-muted-foreground">Recent activity: Cargo M-2041 departed Kangerlussuaq 2h ago.</div><Link href="/dashboard/personnel" className="inline-flex text-sm font-medium text-[#F05A36] hover:underline">Open personnel roster</Link></CardContent></Card></div>
     </AppShell>
   );
 }

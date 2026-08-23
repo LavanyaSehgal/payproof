@@ -21,9 +21,11 @@ import {
   checkInPersonnel,
   deletePersonnel,
   type PersonnelStatus,
+  addWaypoint,
+  removeWaypoint,
 } from "./store.js";
 
-const VALID_STATUSES: ExpeditionStatus[] = ["planning", "active", "completed", "cancelled"];
+const VALID_STATUSES: ExpeditionStatus[] = ["planning", "active", "completed", "at_risk", "cancelled"];
 const VALID_CARGO_STATUSES: CargoStatus[] = ["staged", "in_transit", "delivered", "discrepancy"];
 const VALID_PERSONNEL_STATUSES: PersonnelStatus[] = ["in_field", "in_transit", "at_base", "overdue"];
 
@@ -103,6 +105,28 @@ apiRouter.delete("/expeditions/:id", (req: Request, res: Response) => {
     return res.status(404).json({ error: "Expedition not found" });
   }
   res.status(204).send();
+});
+
+// POST /api/expeditions/:id/waypoints - add a waypoint
+apiRouter.post("/expeditions/:id/waypoints", (req: Request, res: Response) => {
+  const { name, notes } = req.body ?? {};
+  if (typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "name is required" });
+  }
+  const expedition = addWaypoint(req.params.id, { name: name.trim(), notes: typeof notes === "string" ? notes : undefined });
+  if (!expedition) {
+    return res.status(404).json({ error: "Expedition not found" });
+  }
+  res.status(201).json(expedition);
+});
+
+// DELETE /api/expeditions/:id/waypoints/:waypointId
+apiRouter.delete("/expeditions/:id/waypoints/:waypointId", (req: Request, res: Response) => {
+  const expedition = removeWaypoint(req.params.id, req.params.waypointId);
+  if (!expedition) {
+    return res.status(404).json({ error: "Expedition or waypoint not found" });
+  }
+  res.json(expedition);
 });
 
 // ---------------------------------------------------------------------------
