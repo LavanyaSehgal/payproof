@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -23,11 +21,28 @@ class _CheckPaymentScreenState extends State<CheckPaymentScreen> {
 
   bool isVerifying = false;
 
-  // VOICE ANNOUNCEMENT (takes the sentence to speak)
-  Future<void> speakResult(String text) async {
-    await flutterTts.setLanguage('en-IN');
-    await flutterTts.setSpeechRate(0.45);
-    await flutterTts.speak(text);
+  // VOICE ANNOUNCEMENT: Hindi if the device has a Hindi voice, otherwise English.
+  Future<void> speakResult(String english, String hindi) async {
+    await flutterTts.setSpeechRate(0.9);
+
+    if (await _hasHindiVoice()) {
+      await flutterTts.setLanguage('hi-IN');
+      await flutterTts.speak(hindi);
+    } else {
+      await flutterTts.setLanguage('en-IN');
+      await flutterTts.speak(english);
+    }
+  }
+
+  Future<bool> _hasHindiVoice() async {
+    try {
+      final langs = await flutterTts.getLanguages;
+      return (langs as List).any(
+        (l) => l.toString().toLowerCase().replaceAll('_', '-').startsWith('hi'),
+      );
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -172,13 +187,19 @@ class _CheckPaymentScreenState extends State<CheckPaymentScreen> {
           : alreadyUsed
               ? 'This payment was already used for an earlier check. It may be a reused screenshot.'
               : 'No matching payment yet. Bank messages can be delayed, so wait a minute and check again before handing over goods.';
-      final String voice = paymentFound
+      final String voiceEn = paymentFound
           ? 'Payment received successfully'
           : alreadyUsed
               ? 'Warning. This payment was already used'
               : 'Payment not received yet';
 
-      await speakResult(voice);
+      final String voiceHi = paymentFound
+          ? 'पेमेंट मिल गया है'
+          : alreadyUsed
+              ? 'चेतावनी। यह पेमेंट पहले ही इस्तेमाल हो चुका है'
+              : 'पेमेंट अभी नहीं मिला है';
+
+      await speakResult(voiceEn, voiceHi);
 
       if (!mounted) return;
 
