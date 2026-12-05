@@ -182,6 +182,11 @@ class _CheckPaymentScreenState extends State<CheckPaymentScreen> {
           : alreadyUsed
               ? 'Already Used'
               : 'Not Found Yet';
+      final String titleHi = paymentFound
+          ? 'पेमेंट मिल गया'
+          : alreadyUsed
+              ? 'पहले ही इस्तेमाल हो चुका'
+              : 'अभी नहीं मिला';
       final String body = paymentFound
           ? 'A matching simulated bank message for ₹$amount was found.'
           : alreadyUsed
@@ -224,7 +229,7 @@ class _CheckPaymentScreenState extends State<CheckPaymentScreen> {
               ),
               const SizedBox(height: 20),
               Text(
-                title,
+                '$title\n$titleHi',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 21,
